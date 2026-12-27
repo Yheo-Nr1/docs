@@ -1,0 +1,330 @@
+# Hand-written intermediate questions from a developer's list of what cost them time: nested pages,
+# styles and UI variants, file fields, and component group props.
+# Format: quiz/README.md. Run `pnpm quiz:stamp <id>` to fill in or refresh the hashes.
+
+questions:
+  - id: nuxt.cwa-page.stacking
+    version: 1
+    status: live
+    level: intermediate
+    area: nuxt-module
+    tags: [layouts-and-pages]
+    type: multiple-choice
+    difficulty: 2
+    prompt: >-
+      A blog has three levels of pages: a listing at `/blog`, a category at `/blog/recipes` under it, and a post at
+      `/blog/recipes/soup` under that. The category's page template should show the post below its own
+      heading. What goes in the category's page template?
+    why: >-
+      Nested CWA pages are rendered by the page templates themselves, so reaching for Nuxt's nested routes
+      gets you nowhere.
+    options:
+      - { id: a, text: 'A `<NuxtPage />` where the post should appear' }
+      - { id: b, text: 'A `<CwaPage />`, which renders the next level down' }
+      - { id: c, text: 'A `children` list in its `definePageMeta`' }
+      - { id: d, text: 'A component group with the post placed in it' }
+    answer:
+      correct: b
+      explanation: >-
+        `<CwaPage />` stacks: a page template that includes one renders the page at the next depth. The listing's
+        template renders the category, and the category's template renders the post. A template with no
+        `<CwaPage />` still gets the next level, appended after it.
+      optionNotes:
+        a: '`<NuxtPage />` renders Nuxt''s own nested routes. CWA pages come from the API, not from `pages/` folders.'
+        c: 'You never manage route nesting in `definePageMeta`: the depth comes from the page''s parents in the API.'
+    sources:
+      - { kind: docs, page: /nuxt-module/cwa-components/cwa-page, anchor: three-levels-deep, sectionHash: 'sha256:d6a52db70c96ad17', title: '<CwaPage /> › Three Levels Deep' }
+    author: llm-draft
+
+  - id: nuxt.cwa-page.nested-layout
+    version: 1
+    status: live
+    level: intermediate
+    area: nuxt-module
+    tags: [layouts-and-pages]
+    type: multiple-choice
+    difficulty: 3
+    prompt: >-
+      The page at `/blog` uses the layout `Primary`. A page nested under it, shown at `/blog/my-post`, has its own
+      layout set to `Article`. Which layout wraps `/blog/my-post`?
+    why: >-
+      A nested page's own layout is ignored, so a layout change made on a child page appears to do nothing.
+    options:
+      - { id: a, text: '`Article`, because the deepest page''s layout wins' }
+      - { id: b, text: '`Primary`, because the layout comes from the top-level page' }
+      - { id: c, text: '`Article` inside `Primary`, one layout nested in the other' }
+      - { id: d, text: 'Whichever layout the route itself names' }
+    answer:
+      correct: b
+      explanation: >-
+        The layout always comes from the depth-0 page, whatever the nesting depth. `$cwa.resources.layoutIri` is
+        the top-level page's layout, and nested pages render inside it through `<CwaPage />`.
+      optionNotes:
+        c: 'Layouts don''t nest. One layout wraps the whole page tree.'
+        d: 'A route points at a page. It has no layout of its own.'
+    sources:
+      - { kind: docs, page: /nuxt-module/cwa-api/resources, anchor: layout, sectionHash: 'sha256:5a7fa14bc92c023a', title: 'cwa.resources › Layout' }
+    author: llm-draft
+
+  - id: api.routes.rename-parent-title
+    version: 1
+    status: live
+    level: intermediate
+    area: api
+    tags: [routes]
+    type: multiple-choice
+    difficulty: 2
+    prompt: >-
+      A page titled "Events" has the route `/events`, and its child pages have routes under it. An admin renames
+      the page's title to "Happenings" and saves. What happens to the routes?
+    why: >-
+      A page's title and its route are separate: changing one never changes the other, outside a fixture load.
+    options:
+      - { id: a, text: 'They stay as they are, `/events` included' }
+      - { id: b, text: 'The page''s route becomes `/happenings`, and its children''s follow' }
+      - { id: c, text: 'The page''s route becomes `/happenings`, and its children keep theirs' }
+      - { id: d, text: 'A redirect is made from `/events` to `/happenings`' }
+    answer:
+      correct: a
+      explanation: >-
+        Only data fixtures generate routes from a title. A save through the API or the admin leaves every route
+        alone. To move `/events` and its children, change the route's path, with `cascadeChildPaths` for the
+        children.
+    sources:
+      - { kind: docs, page: /api/routes, anchor: route-generation, sectionHash: 'sha256:44e0fb7bf0077895', title: 'Routes › Route Generation' }
+    author: llm-draft
+
+  - id: nuxt.setup.fetch-iri-fixed
+    version: 1
+    status: live
+    level: intermediate
+    area: nuxt-module
+    tags: [module-setup]
+    type: multiple-choice
+    difficulty: 3
+    prompt: >-
+      Your own Nuxt page `pages/resources/share/[slug].vue` sets
+      `definePageMeta({ cwa: { fetch: { iri: '/_/pages/abc' } } })`. A visitor opens `/resources/share/report`,
+      then `/resources/share/brochure`. Which CWA page does each one load?
+    why: >-
+      `fetch.iri` can't depend on the route, so the slug has to be handled by your own code.
+    options:
+      - { id: a, text: 'The page whose route is the path, with `/_/pages/abc` as a fallback' }
+      - { id: b, text: 'The page `/_/pages/abc` with the slug added, such as `/_/pages/abc/report`' }
+      - { id: c, text: 'The page `/_/pages/abc` for both, and your code reads the slug itself' }
+      - { id: d, text: 'The page data record whose slug matches, under `/_/pages/abc`' }
+    answer:
+      correct: c
+      explanation: >-
+        `iri` is a fixed string: `definePageMeta` is read when the app builds, so every path the file matches loads
+        the same CWA page. The module never reads `[slug]`. Read `route.params.slug` in your own code.
+    sources:
+      - { kind: docs, page: /nuxt-module/module-setup, anchor: load-a-cwa-page-by-iri, sectionHash: 'sha256:5fe4ae2bd91e483e', title: 'Module Setup › Load a CWA Page by IRI' }
+    author: llm-draft
+
+  - id: nuxt.component.style-or-variant
+    version: 1
+    status: live
+    level: intermediate
+    area: nuxt-module
+    tags: [components]
+    type: multiple-choice
+    difficulty: 2
+    prompt: >-
+      A Quote component should also have a card look: the same quote inside a `<figure>` with the author's photo
+      and a different heading element. Should this be a style or a UI variant?
+    why: >-
+      A style can only add classes to the root element, so a style for a change of markup ends in a template full
+      of `v-if`s.
+    options:
+      - { id: a, text: 'A style, with the card markup shown when the style is picked' }
+      - { id: b, text: 'A UI variant, a separate Vue file in the component''s ui folder' }
+      - { id: c, text: 'A style, since a style and a variant can both change the markup' }
+      - { id: d, text: 'A new component type, since the markup is different' }
+    answer:
+      correct: b
+      explanation: >-
+        Use a UI variant when the look needs different HTML: different elements, child components or markup. Use
+        styles when it's the same HTML with different classes, or a small change you can make with `styleKeys`.
+      optionNotes:
+        d: 'A variant keeps the same component and its data: the admin switches between them in the Styles tab.'
+    sources:
+      - { kind: docs, page: /guides/alternative-ui-variants, anchor: when-to-use-a-variant-and-when-to-use-a-style, sectionHash: 'sha256:b47003336e9f3ba1', title: 'Alternative UI Variants › When to use a variant and when to use a style' }
+    author: llm-draft
+
+  - id: nuxt.component.variant-own-styles
+    version: 1
+    status: live
+    level: intermediate
+    area: nuxt-module
+    tags: [components]
+    type: multiple-choice
+    difficulty: 3
+    prompt: >-
+      `Quote.vue` declares the styles `dark` and `light` in `defineCwaConfig`. Its UI variant `ui/Card.vue`
+      declares one style of its own, `boxed`. An admin picks the Card UI. Which styles does the admin offer?
+    why: >-
+      Declaring one style on a variant hides the component's own styles for that variant.
+    options:
+      - { id: a, text: '`dark`, `light` and `boxed`' }
+      - { id: b, text: '`dark` and `light`' }
+      - { id: c, text: '`boxed`' }
+      - { id: d, text: 'No styles: a UI variant can''t have styles' }
+    answer:
+      correct: c
+      explanation: >-
+        A variant that declares its own `styles` replaces the component's: the admin offers only those while the
+        variant is picked. A variant that declares no `styles` offers the component's, and takes its
+        `allowMultiple` too.
+      optionNotes:
+        a: 'The two lists are never merged.'
+    sources:
+      - { kind: docs, page: /nuxt-module/composables/component/use-cwa-component, anchor: styles-and-ui-variants, sectionHash: 'sha256:bc7da32837a38c93', title: 'useCwaComponent › Styles and UI Variants' }
+    author: llm-draft
+
+  - id: nuxt.component.same-file-prop
+    version: 1
+    status: live
+    level: intermediate
+    area: nuxt-module
+    tags: [uploads, composables]
+    type: multiple-choice
+    difficulty: 3
+    prompt: >-
+      To get a small and a large version of one image, a component calls
+      `useCwaComponent(props, [withFile({ imagineFilterName: 'small' }), withFile({ imagineFilterName: 'large' })])`.
+      What does `files` hold?
+    why: >-
+      Two filters of one field need another approach, because the `files` map has one entry per `fileProp`.
+    options:
+      - { id: a, text: 'Two entries, `files.small` and `files.large`' }
+      - { id: b, text: 'One entry, `files.file`, from the second call' }
+      - { id: c, text: 'One entry, `files.file`, holding both variants' }
+      - { id: d, text: 'Two entries, `files.file` and `files.file1`' }
+    answer:
+      correct: b
+      explanation: >-
+        The map is keyed by `fileProp`, which defaults to `file`. Two calls with the same `fileProp` share one key,
+        and the later one replaces the earlier, with no warning. To size one image for several screens, use one
+        `withFile()` and its `srcset`, which lists every variant.
+    sources:
+      - { kind: docs, page: /nuxt-module/composables/component/use-cwa-component, anchor: multiple-file-fields, sectionHash: 'sha256:46dc74b6b4cbf248', title: 'useCwaComponent › Multiple File Fields' }
+    author: llm-draft
+
+  - id: nuxt.file.unknown-filter
+    version: 1
+    status: live
+    level: intermediate
+    area: nuxt-module
+    tags: [uploads]
+    type: multiple-choice
+    difficulty: 3
+    prompt: >-
+      A component uses `withFile({ imagineFilterName: 'thumbnial' })`, a typo for `thumbnail`. What does
+      `files.file.contentUrl` hold?
+    why: >-
+      A misspelt filter name shows the full-size original with no error, which looks like the filter isn't working.
+    options:
+      - { id: a, text: '`undefined`, so the image doesn''t show' }
+      - { id: b, text: 'The URL of the original upload, with no warning' }
+      - { id: c, text: 'The `thumbnail` variant, the nearest filter name' }
+      - { id: d, text: 'A URL the API answers with a 404' }
+    answer:
+      correct: b
+      explanation: >-
+        Without `imagineFilterName`, the field resolves to the original upload, and so does a name the field has no
+        variant for, such as a typo or a filter the entity doesn't list. Check the name against the field's
+        `imagineFilters`.
+    sources:
+      - { kind: docs, page: /nuxt-module/component-helpers/images-and-uploads, anchor: using-a-specific-imagine-filter, sectionHash: 'sha256:ddbce81117bc2b87', title: 'Images & Media › Using a Specific Imagine Filter' }
+    author: llm-draft
+
+  - id: nuxt.group.allowed-omitted
+    version: 1
+    status: live
+    level: intermediate
+    area: nuxt-module
+    tags: [components]
+    type: multiple-choice
+    difficulty: 3
+    prompt: >-
+      A layout's `navigation` component group had `:allowed-components="[CwaComponentNames.NavigationLink]"`.
+      You delete the prop from the template so that admins can add any component there. After a content admin
+      loads the page, what can be added to the group?
+    why: >-
+      The list is stored in the API, so removing the prop leaves the old restriction in place.
+    options:
+      - { id: a, text: 'Whatever an admin picks: no prop clears `allowedComponents`' }
+      - { id: b, text: 'Still Navigation Link alone, until you pass `null`' }
+      - { id: c, text: 'No type, as an omitted list is saved as `[]`' }
+      - { id: d, text: 'Whatever an admin picks, once the cached list expires' }
+    answer:
+      correct: b
+      explanation: >-
+        When the prop is omitted, the stored list is left as it is, so a list set earlier (or by fixtures or the
+        REST API) is kept. `null` or `[]` means no restriction: every type can be added, except opt-in types.
+      optionNotes:
+        c: '`[]` and `null` both mean no restriction, and `[]` is saved as `null`.'
+    sources:
+      - { kind: docs, page: /nuxt-module/cwa-components/cwa-component-group, anchor: what-the-props-value-means, sectionHash: 'sha256:953f6b230b89cc30', title: '<CwaComponentGroup /> › What the Prop''s Value Means' }
+    author: llm-draft
+
+  - id: nuxt.group.single-component
+    version: 1
+    status: live
+    level: intermediate
+    area: nuxt-module
+    tags: [components]
+    type: multiple-choice
+    difficulty: 2
+    prompt: >-
+      The header has a `headerButton` component group that should hold one Header Button and nothing else. Which
+      props on its `<CwaComponentGroup>` give you that?
+    why: >-
+      The two limits are separate: one says which types, the other how many, and a group like this needs both.
+    options:
+      - { id: a, text: '`:allowed-components="[CwaComponentNames.HeaderButton]"` alone' }
+      - { id: b, text: '`:max-components="1"` alone' }
+      - { id: c, text: '`:allowed-components="[CwaComponentNames.HeaderButton]"` and `:max-components="1"`' }
+      - { id: d, text: '`:allowed-components="CwaComponentNames.HeaderButton"`, one name and no list' }
+    answer:
+      correct: c
+      explanation: >-
+        `allowed-components` decides which types can be added, and `max-components` how many. With only the list,
+        admins can add several buttons. With only the limit, they can add one component of any type.
+      optionNotes:
+        d: 'The prop takes a list of names, even for one.'
+    sources:
+      - { kind: docs, page: /nuxt-module/cwa-components/cwa-component-group, anchor: limiting-the-number-of-components, sectionHash: 'sha256:58774c19e084b7d8', title: '<CwaComponentGroup /> › Limiting the Number of Components' }
+    author: llm-draft
+
+  - id: nuxt.group.layout-location
+    version: 1
+    status: live
+    level: intermediate
+    area: nuxt-module
+    tags: [layouts-and-pages, components]
+    type: multiple-choice
+    difficulty: 2
+    prompt: >-
+      You copy a component group from a page template into a layout:
+      `<CwaComponentGroup reference="navigation" :location="props.iri" />`. What should `location` be in the
+      layout?
+    why: >-
+      A layout gets no `iri` prop, so a group copied from a page template renders nothing, with no error.
+    options:
+      - { id: a, text: '`props.iri` works the same in a layout' }
+      - { id: b, text: '`$cwa.resources.layoutIri.value`' }
+      - { id: c, text: 'The page''s IRI, from `$cwa.resources.page`' }
+      - { id: d, text: 'The route''s IRI, so it matches the URL' }
+    answer:
+      correct: b
+      explanation: >-
+        In a page template or a component, `location` is `props.iri`. Layouts are rendered without an `iri` prop,
+        so a layout passes `$cwa.resources.layoutIri.value`. The group waits until it's set, so it needs no
+        `v-if`.
+      optionNotes:
+        c: 'Keyed to the page, the navigation would be a different group on every page, not one the layout shares.'
+    sources:
+      - { kind: docs, page: /nuxt-module/cwa-components/cwa-component-group, anchor: in-a-layout, sectionHash: 'sha256:96e305dbe8ae8bd2', title: '<CwaComponentGroup /> › In a Layout' }
+    author: llm-draft

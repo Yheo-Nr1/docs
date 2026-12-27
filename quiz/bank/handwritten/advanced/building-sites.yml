@@ -1,0 +1,180 @@
+# Hand-written advanced questions from a developer's list of what cost them time: route cascades, loading a
+# CWA page by IRI, file fields, and component group rules.
+# Format: quiz/README.md. Run `pnpm quiz:stamp <id>` to fill in or refresh the hashes.
+
+questions:
+  - id: api.routes.patch-without-cascade
+    version: 1
+    status: live
+    level: advanced
+    area: api
+    tags: [routes]
+    type: multiple-choice
+    difficulty: 3
+    prompt: >-
+      A script sends `PATCH /_/routes//events` with `{ "path": "/happenings" }` and nothing else. The page has a
+      child route, `/events/2024`. What happens to `/events/2024`?
+    why: >-
+      The admin's path dialog ticks the cascade for you, but a script or an integration has to ask for it.
+    options:
+      - { id: a, text: 'It moves to `/happenings/2024`, and its old path redirects' }
+      - { id: b, text: 'It keeps working at `/events/2024`, with no redirect made for it' }
+      - { id: c, text: 'It returns a 404 until it''s moved under `/happenings`' }
+      - { id: d, text: 'The `PATCH` is a 422, because a child would lose its prefix' }
+    answer:
+      correct: b
+      explanation: >-
+        Without `cascadeChildPaths: true` only the one route is updated. Child routes keep working at their old
+        paths, but those paths no longer share the parent's prefix, and no redirects are created for them. Send
+        `cascadeChildPaths: true` to move the whole subtree.
+    sources:
+      - { kind: docs, page: /api/routes, anchor: cascading-route-changes, sectionHash: 'sha256:1609f9ff7ed7c1a6', title: 'Routes › Cascading Route Changes' }
+    author: llm-draft
+
+  - id: nuxt.setup.fetch-iri-manifest
+    version: 1
+    status: live
+    level: advanced
+    area: nuxt-module
+    tags: [module-setup, layouts-and-pages]
+    type: multiple-choice
+    difficulty: 4
+    prompt: >-
+      Your own Nuxt page loads a CWA page with `definePageMeta({ cwa: { fetch: { iri: '/_/pages/abc' } } })`, with
+      no `manifestPath`. That CWA page has a page nested under it, which its page template renders with
+      `<CwaPage />`. What renders?
+    why: >-
+      `manifestPath` looks optional, but it's how the module learns there are nested pages to render.
+    options:
+      - { id: a, text: 'Both pages, but their resources load one by one' }
+      - { id: b, text: 'The named page alone, with no nested page below it' }
+      - { id: c, text: 'Both pages, once the module finds the default manifest' }
+      - { id: d, text: 'An error, because the manifest is required' }
+    answer:
+      correct: b
+      explanation: >-
+        With the object form of `fetch`, no manifest is fetched unless you pass `manifestPath`. Without one, only
+        the named page renders: no parent page above it and no nested page below it. Pass the manifest
+        `fetch: true` would load, `/_/resource_manifest/<page id>`.
+      optionNotes:
+        c: 'Only `fetch: true` works out a manifest path for you.'
+    sources:
+      - { kind: docs, page: /nuxt-module/module-setup, anchor: load-a-cwa-page-by-iri, sectionHash: 'sha256:5fe4ae2bd91e483e', title: 'Module Setup › Load a CWA Page by IRI' }
+    author: llm-draft
+
+  - id: nuxt.file.srcset-with-filter
+    version: 1
+    status: live
+    level: advanced
+    area: nuxt-module
+    tags: [uploads]
+    type: multiple-choice
+    difficulty: 3
+    prompt: >-
+      An image field has the Imagine filters `thumbnail` and `general`. A component uses
+      `withFile({ imagineFilterName: 'thumbnail' })` and binds `:src="files.file.contentUrl"` and
+      `:srcset="files.file.srcset"`. What does `srcset` list?
+    why: >-
+      The browser picks from the `srcset`, so the named filter decides only the fallback `src`.
+    options:
+      - { id: a, text: 'The `thumbnail` variant alone' }
+      - { id: b, text: 'The original and every variant with a known width' }
+      - { id: c, text: 'Every variant except the original upload' }
+      - { id: d, text: 'Nothing: `srcset` is for fields with no filter named' }
+    answer:
+      correct: b
+      explanation: >-
+        `imagineFilterName` picks `contentUrl` and `displayMedia`, so it sets the `src`. `srcset` lists every
+        variant, whichever filter you name: the original and every Imagine filter with a known width, smallest
+        first. It's `undefined` with fewer than two usable variants.
+    sources:
+      - { kind: docs, page: /nuxt-module/composables/component/use-cwa-file-field, anchor: srcset, sectionHash: 'sha256:a452b9c85cd375cf', title: 'useCwaFileField › srcset' }
+    author: llm-draft
+
+  - id: nuxt.file.cached-image-loaded
+    version: 1
+    status: live
+    level: advanced
+    area: nuxt-module
+    tags: [uploads]
+    type: multiple-choice
+    difficulty: 3
+    prompt: >-
+      A component shows a placeholder until `files.file.loaded` is true, and binds `@load="files.file.handleLoad"`
+      on its `<img>`. It passes no `imageRef`. On a revisit, the placeholder sometimes stays over an image that has
+      already loaded. Why?
+    why: >-
+      A placeholder stuck over a loaded image is the browser cache beating Vue to the `@load` listener.
+    options:
+      - { id: a, text: 'The image was already in the cache, so `@load` never fired' }
+      - { id: b, text: '`handleLoad` runs on the server, where nothing loads' }
+      - { id: c, text: '`loaded` resets when the variant''s URL changes' }
+      - { id: d, text: 'The service worker keeps the load event from reaching the page' }
+    answer:
+      correct: a
+      explanation: >-
+        An `<img>` served from cache can finish loading before Vue attaches the `@load` listener, so `loaded` stays
+        `false`. Pass `imageRef`: on mount, the composable reads the element's load state and calls `handleLoad()`
+        itself if the image is already there. That's its only job.
+    sources:
+      - { kind: docs, page: /nuxt-module/composables/component/use-cwa-file-field, anchor: why-imageref-exists, sectionHash: 'sha256:9ad1f8c17b489036', title: 'useCwaFileField › Why imageRef Exists' }
+    author: llm-draft
+
+  - id: api.groups.stricter-ui-rule
+    version: 1
+    status: live
+    level: advanced
+    area: api
+    tags: [components]
+    type: multiple-choice
+    difficulty: 4
+    prompt: >-
+      A component group holds three Quotes that use the component's own Vue file. You change the group's rule so
+      that a Quote there must use the Card UI variant. What happens to the three Quotes?
+    why: >-
+      A stricter rule applies to new work only, so content placed before it has to be brought in line by hand.
+    options:
+      - { id: a, text: 'They stay in the group and are still shown' }
+      - { id: b, text: 'They''re hidden from the API response' }
+      - { id: c, text: 'They switch to the Card UI automatically' }
+      - { id: d, text: 'Saving the rule is refused with a 422' }
+    answer:
+      correct: a
+      explanation: >-
+        The rule applies when a component is placed or its UI or styles change. Nothing already stored is checked
+        again: saving a stricter rule on a group whose components already break it is allowed, and those
+        components stay in the group and are still listed. Each one is checked when its UI or styles next change.
+      optionNotes:
+        b: 'That is what a type left out of `allowedComponents` does, not a UI rule.'
+    sources:
+      - { kind: docs, page: /api/components/component-groups, anchor: what-isnt-checked, sectionHash: 'sha256:46aeaa58d09efb7f', title: 'Component Groups & Positions › What isn''t checked' }
+    author: llm-draft
+
+  - id: api.groups.opt-in-unrestricted
+    version: 1
+    status: live
+    level: advanced
+    area: api
+    tags: [components]
+    type: multiple-choice
+    difficulty: 3
+    prompt: >-
+      A Section Divider component has `#[Cwa\ExplicitAllowOnly]`. A component group's `allowedComponents` is
+      `null`, so it allows every type. Can an admin add a Section Divider there?
+    why: >-
+      An opt-in component is for structure you place on purpose, so a group has to name it before it's offered.
+    options:
+      - { id: a, text: 'Yes: a `null` list allows it like any type' }
+      - { id: b, text: 'No: the group''s `allowedComponents` must name it' }
+      - { id: c, text: 'Yes, if it''s added through the REST API' }
+      - { id: d, text: 'No: fixtures alone can place it' }
+    answer:
+      correct: b
+      explanation: >-
+        A group whose `allowedComponents` is `null` still allows all non-flagged types, but a flagged type must
+        always be named explicitly. Elsewhere it's hidden from the admin and refused on save.
+      optionNotes:
+        c: 'The API refuses it too: a flagged type in a group that doesn''t list it is a 422.'
+    sources:
+      - { kind: docs, page: /api/components/annotations/explicit-allow-only, anchor: allowing-the-type-in-a-group, sectionHash: 'sha256:3e826d05b2e1cc9b', title: 'Explicit Allow Only › Allowing the Type in a Group' }
+    author: llm-draft
