@@ -119,7 +119,7 @@ questions:
         `iri` is a fixed string: `definePageMeta` is read when the app builds, so every path the file matches loads
         the same CWA page. The module never reads `[slug]`. Read `route.params.slug` in your own code.
     sources:
-      - { kind: docs, page: /nuxt-module/module-setup, anchor: load-a-cwa-page-by-iri, sectionHash: 'sha256:5fe4ae2bd91e483e', title: 'Module Setup › Load a CWA Page by IRI' }
+      - { kind: docs, page: /nuxt-module/module-setup, anchor: load-a-cwa-page-by-iri, sectionHash: 'sha256:7bfc1a85c0e37128', title: 'Module Setup › Load a CWA Page by IRI' }
     author: llm-draft
 
   - id: nuxt.component.style-or-variant

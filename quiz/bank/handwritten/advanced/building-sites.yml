@@ -59,7 +59,7 @@ questions:
       optionNotes:
         c: 'Only `fetch: true` works out a manifest path for you.'
     sources:
-      - { kind: docs, page: /nuxt-module/module-setup, anchor: load-a-cwa-page-by-iri, sectionHash: 'sha256:5fe4ae2bd91e483e', title: 'Module Setup › Load a CWA Page by IRI' }
+      - { kind: docs, page: /nuxt-module/module-setup, anchor: load-a-cwa-page-by-iri, sectionHash: 'sha256:7bfc1a85c0e37128', title: 'Module Setup › Load a CWA Page by IRI' }
     author: llm-draft
 
   - id: nuxt.file.srcset-with-filter
